@@ -134,8 +134,51 @@ export async function getLeaderboard() {
     .map((entry, index) => ({ ...entry, rank: index + 1 }));
 }
 
-export async function suggestWorkouts(_userEmail: string) {
-  return Workout.find().limit(1).lean();
+export async function suggestWorkouts(userEmail: string) {
+  if (typeof userEmail !== 'string' || userEmail.trim().length === 0) {
+    throw Object.assign(new Error('User not found'), { status: 404 });
+  }
+
+  const user = await User.findOne({ email: userEmail.trim() }).lean();
+  if (!user) {
+    throw Object.assign(new Error('User not found'), { status: 404 });
+  }
+
+  const recentActivities = await Activity.find({ user: user._id })
+    .sort({ occurredAt: -1 })
+    .limit(10)
+    .lean();
+
+  const activityType = recentActivities.find((activity) =>
+    typeof activity.type === 'string' && activity.type.trim().length > 0
+  )?.type;
+  const normalizedActivity = activityType?.toLowerCase();
+
+  let focus = user.fitnessGoal?.toLowerCase();
+  if (normalizedActivity === 'run' || normalizedActivity === 'cycle') {
+    focus = 'endurance';
+  } else if (normalizedActivity === 'strength') {
+    focus = 'strength';
+  } else if (normalizedActivity === 'walk' || normalizedActivity === 'mobility') {
+    focus = normalizedActivity === 'walk' ? 'endurance' : 'mobility';
+  }
+
+  let workouts = await Workout.find(
+    focus ? { focus } : {},
+  ).lean();
+
+  if (workouts.length === 0) {
+    workouts = await Workout.find().limit(1).lean();
+  }
+
+  const reason = normalizedActivity
+    ? `Matches your ${normalizedActivity} activity pattern and ${focus || 'fitness'} focus`
+    : `Matches your ${focus || 'fitness'} goal`;
+
+  return workouts.slice(0, 1).map((workout) => ({
+    ...workout,
+    reason,
+  }));
 }
 
 export { User };
