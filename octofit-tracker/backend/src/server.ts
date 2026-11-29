@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { createApp } from './app.js';
 import { apiBaseUrl, apiPort } from './config/urls.js';
 import { connectDatabase } from './config/database.js';
-
+// hello
 await connectDatabase();
 const app = createApp();
 app.listen(apiPort, () => {
