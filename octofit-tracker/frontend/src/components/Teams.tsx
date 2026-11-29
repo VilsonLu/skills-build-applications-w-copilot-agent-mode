@@ -1,3 +1,4 @@
+import { getJson } from '../api/client.js';
 import { CapabilityCard } from './CapabilityCard.js';
 
 type Team = {
@@ -6,13 +7,16 @@ type Team = {
   members: string[];
 };
 
+const loadTeams = () =>
+  getJson<{ teams: Team[] }>('/api/teams')
+    .then(({ teams }) => teams);
+
 export default function Teams() {
   return (
     <CapabilityCard<Team>
       title="Teams"
       description="Manage teams and members."
-      path="/api/teams"
-      listKey="teams"
+      loadItems={loadTeams}
       emptyText="No teams found."
       renderItems={(teams) => (
         <ul className="list-group">

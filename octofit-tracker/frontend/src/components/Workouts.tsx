@@ -1,3 +1,4 @@
+import { getJson } from '../api/client.js';
 import { CapabilityCard } from './CapabilityCard.js';
 
 type WorkoutSuggestion = {
@@ -5,13 +6,16 @@ type WorkoutSuggestion = {
   reason?: string;
 };
 
+const loadWorkoutSuggestions = () =>
+  getJson<{ suggestions: WorkoutSuggestion[] }>('/api/workouts/suggestions/mona%40example.com')
+    .then(({ suggestions }) => suggestions);
+
 export default function Workouts() {
   return (
     <CapabilityCard<WorkoutSuggestion>
       title="Workout suggestions"
       description="Recommend workouts from activity patterns."
-      path="/api/workouts/suggestions/mona%40example.com"
-      listKey="suggestions"
+      loadItems={loadWorkoutSuggestions}
       emptyText="No workout suggestions found."
       renderItems={(suggestions) => (
         <ul className="list-group">
